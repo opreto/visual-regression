@@ -131,6 +131,21 @@ src/
     └── github.js
 ```
 
+## Releasing
+
+Distribution is by **git tag** (consumers pin `…/visual-regression.git#vX.Y.Z`) —
+there is no npm-registry publish step. To cut a release:
+
+```bash
+npm version <major|minor|patch>   # bumps package.json + creates the vX.Y.Z tag
+git push origin main --follow-tags
+```
+
+Pushing the `v*` tag triggers `.github/workflows/release.yml`, which creates the
+GitHub Release. Then bump the `#vX.Y.Z` ref in each consumer
+(`_tests/package.json` here, `apps/website/visual-tests/package.json` in
+meeting-genius). Add an entry to [CHANGELOG.md](CHANGELOG.md) in the same change.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
