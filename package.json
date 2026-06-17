@@ -1,0 +1,30 @@
+{
+  "name": "@opreto/visual-regression",
+  "version": "1.0.0",
+  "description": "Cross-platform visual-regression + internal-link integration tests for static sites. Works with Jekyll/Astro builds on GitLab CI or GitHub Actions.",
+  "type": "commonjs",
+  "bin": {
+    "visual-regression": "src/cli.js"
+  },
+  "main": "src/index.js",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pixelmatch": "5.3.0",
+    "playwright": "1.49.0",
+    "pngjs": "7.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/opreto/visual-regression.git"
+  },
+  "author": "Opreto",
+  "license": "MIT"
+}
