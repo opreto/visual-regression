@@ -93,6 +93,14 @@ token, `api` scope) to post notes and upload images — the job token can't. Git
 needs no extra secret; the workflow's `GITHUB_TOKEN` with `contents: write` +
 `pull-requests: write` covers the Release, the data branch, and PR comments.
 
+> **Private repos (GitHub):** the default image URL (`raw.githubusercontent.com`)
+> renders in PR comments for **public** repositories only — GitHub's image proxy
+> can't authenticate to a private repo's raw content, so the images won't display.
+> For a private repo, host the images somewhere whose URLs render (e.g. an S3
+> bucket with public-read or presigned URLs, or a CDN) and point `cfg.githubRawBase`
+> at it, or make the data branch's content public. The baseline (a Release asset)
+> and the comment text are unaffected — they authenticate via `GITHUB_TOKEN`.
+
 ### Intentionally removing a page
 
 A page present on the baseline that stops being generated fails `enforce`. To
@@ -122,3 +130,7 @@ src/
     ├── gitlab.js
     └── github.js
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

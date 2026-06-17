@@ -215,4 +215,4 @@ function run(cfg) {
   }
 }
 
-module.exports = { run };
+module.exports = { run, classify, extractTargets, resolveSitePath };

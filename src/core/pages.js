@@ -8,13 +8,14 @@
 
 const { buildInventory } = require('./inventory');
 
-// Returns the deduped, sorted list of paths to capture.
+// Pure transform: shape a raw inventory into the capture list per the config.
+// Separated from disk I/O so it's straightforward to unit-test.
 //   cfg.ignorePaths       — paths never captured
 //   cfg.extraPaths        — paths force-added (rare; e.g. not on disk as .html)
 //   cfg.sampleCollections — [{ match, exclude?, sample }] templated-set thinning
-function getCapturePaths(siteDir, cfg) {
+function applyCapture(inventory, cfg) {
   const ignore = new Set(cfg.ignorePaths || []);
-  let pages = buildInventory(siteDir).filter((p) => !ignore.has(p));
+  let pages = inventory.filter((p) => !ignore.has(p));
 
   for (const rule of cfg.sampleCollections || []) {
     const re = new RegExp(rule.match);
@@ -41,6 +42,11 @@ function getCapturePaths(siteDir, cfg) {
   return result.sort();
 }
 
+// Returns the deduped, sorted list of paths to capture for a built site.
+function getCapturePaths(siteDir, cfg) {
+  return applyCapture(buildInventory(siteDir), cfg);
+}
+
 // Turns a path into a filesystem-safe slug used for screenshot filenames.
 //   '/'                          -> 'home'
 //   '/services/cloud-dev-ops/'   -> 'services__cloud-dev-ops'
@@ -50,4 +56,4 @@ function slugify(p) {
   return trimmed.replace(/\//g, '__').replace(/[^a-zA-Z0-9_-]/g, '-');
 }
 
-module.exports = { getCapturePaths, slugify };
+module.exports = { getCapturePaths, applyCapture, slugify };
