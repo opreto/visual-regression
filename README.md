@@ -96,10 +96,18 @@ needs no extra secret; the workflow's `GITHUB_TOKEN` with `contents: write` +
 > **Private repos (GitHub):** the default image URL (`raw.githubusercontent.com`)
 > renders in PR comments for **public** repositories only — GitHub's image proxy
 > can't authenticate to a private repo's raw content, so the images won't display.
-> For a private repo, host the images somewhere whose URLs render (e.g. an S3
-> bucket with public-read or presigned URLs, or a CDN) and point `cfg.githubRawBase`
-> at it, or make the data branch's content public. The baseline (a Release asset)
-> and the comment text are unaffected — they authenticate via `GITHUB_TOKEN`.
+> For a private repo, set an **`imageHost`** that resolves to a public URL:
+>
+> ```js
+> imageHost: { type: 's3', bucket: 'my-vr-bucket', region: 'us-east-1' }
+> ```
+>
+> PNGs are then uploaded to that (public-read) S3 bucket via the `aws` CLI on
+> `PATH` (no SDK dependency; creds from the standard `AWS_*` env vars) and the
+> comment embeds the public URLs. Keys are `<prefix?>/<scope>/<sha>/<name>.png`,
+> where `<scope>` is the branch ticket (e.g. `mg-619`) or `pr-<n>` and `<sha>`
+> busts GitHub's image cache. The baseline (a Release asset) and the comment text
+> are unaffected — they authenticate via `GITHUB_TOKEN`.
 
 ### Intentionally removing a page
 

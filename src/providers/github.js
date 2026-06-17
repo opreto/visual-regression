@@ -9,9 +9,18 @@
 //     config-overridable (cfg.githubRawBase) so a repo can point it elsewhere.
 
 const fs = require('fs');
+const { execFileSync } = require('child_process');
 
 function detect(env = process.env) {
   return Boolean(env.GITHUB_ACTIONS || (env.GITHUB_REPOSITORY && env.GITHUB_TOKEN));
+}
+
+// Per-PR key scope for hosted images: the branch's PR-### ticket (lowercased),
+// else pr-<number>, else 'local'. Exported for testing.
+function scopeFor(ctx) {
+  const m = (ctx.branch || '').match(/[A-Za-z]+-\d+/);
+  if (m) return m[0].toLowerCase();
+  return ctx.prNumber ? `pr-${ctx.prNumber}` : 'local';
 }
 
 function createGithubProvider(cfg, env = process.env) {
@@ -25,6 +34,11 @@ function createGithubProvider(cfg, env = process.env) {
     cfg.githubRawBase || `https://raw.githubusercontent.com/${repo}/${dataBranch}`
   ).replace(/\/$/, '');
   const BASELINE_ASSET = 'shots.tar.gz';
+  // Optional image host. Default (unset) keeps the data-branch + raw URL path,
+  // which renders inline for PUBLIC repos. Set { type: 's3', bucket, region,
+  // prefix? } for PRIVATE repos (raw URLs 404 there): PNGs go to a public S3
+  // bucket via the `aws` CLI on PATH (no SDK dep; creds from AWS_* env vars).
+  const imageHost = cfg.imageHost || null;
 
   function headers(extra = {}) {
     return {
@@ -150,6 +164,30 @@ function createGithubProvider(cfg, env = process.env) {
     return (await json(res)).tree.sha;
   }
 
+  // Upload PNGs to a public S3 bucket via the `aws` CLI (no SDK dependency) and
+  // return localPath -> public https URL. Keys are <prefix?>/<scope>/<sha>/<name>;
+  // the <sha> busts GitHub's image-proxy cache so updated diffs actually refresh.
+  function publishImagesS3(files, scope, sha) {
+    const { bucket, region, prefix } = imageHost;
+    const base = [prefix, scope, sha].filter(Boolean).join('/');
+    const urls = new Map();
+    for (const { localPath, name } of files) {
+      const key = `${base}/${name}`;
+      try {
+        execFileSync(
+          'aws',
+          ['s3', 'cp', localPath, `s3://${bucket}/${key}`,
+            '--region', region, '--content-type', 'image/png', '--only-show-errors'],
+          { stdio: 'inherit' },
+        );
+        urls.set(localPath, `https://${bucket}.s3.${region}.amazonaws.com/${key}`);
+      } catch (err) {
+        console.warn(`[github] s3 upload failed for ${name}: ${err.message}`);
+      }
+    }
+    return urls;
+  }
+
   return {
     name: 'github',
     prTerm: 'PR',
@@ -210,10 +248,19 @@ function createGithubProvider(cfg, env = process.env) {
       return list.length ? { number: list[0].number } : null;
     },
 
-    // Commit all PNGs in ONE commit to the data branch; return localPath -> raw URL.
+    // Publish PNGs and return localPath -> URL. With imageHost:'s3', upload to a
+    // public bucket; otherwise commit all PNGs in ONE commit to the data branch
+    // (raw URL — renders inline for public repos).
     async publishImages(files, { prNumber } = {}) {
       const ctx = this.context();
-      const dir = `pr-${prNumber || ctx.prNumber || 'local'}/${ctx.commitSha || 'run'}`;
+      const scope = scopeFor({ branch: ctx.branch, prNumber: prNumber || ctx.prNumber });
+      const sha = ctx.commitSha || 'run';
+
+      if (imageHost && imageHost.type === 's3') {
+        return publishImagesS3(files, scope, sha);
+      }
+
+      const dir = `${scope}/${sha}`;
       const urls = new Map();
 
       const entries = [];
@@ -284,4 +331,4 @@ function createGithubProvider(cfg, env = process.env) {
   };
 }
 
-module.exports = { createGithubProvider, detect };
+module.exports = { createGithubProvider, detect, scopeFor };

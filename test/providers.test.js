@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { selectProvider } = require('../src/providers');
+const { scopeFor } = require('../src/providers/github');
 
 const CFG = { provider: 'auto', baselineName: 'visual-baseline', defaultBranch: 'main' };
 
@@ -69,6 +70,16 @@ test('github provider: context resolves PR number from the event payload', () =>
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('scopeFor: derives the ticket from the branch, lowercased', () => {
+  assert.equal(scopeFor({ branch: 'feature/MG-619_Visual_regression', prNumber: 690 }), 'mg-619');
+  assert.equal(scopeFor({ branch: 'PROJ-12-fix', prNumber: 5 }), 'proj-12');
+});
+
+test('scopeFor: falls back to pr-<n>, then local', () => {
+  assert.equal(scopeFor({ branch: 'no-ticket-here', prNumber: 42 }), 'pr-42');
+  assert.equal(scopeFor({ branch: null, prNumber: null }), 'local');
 });
 
 test('github provider: PR number falls back to refs/pull/N/merge', () => {

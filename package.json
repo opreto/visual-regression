@@ -1,6 +1,6 @@
 {
   "name": "@opreto/visual-regression",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cross-platform visual-regression + internal-link integration tests for static sites. Works with Jekyll/Astro builds on GitLab CI or GitHub Actions.",
   "type": "commonjs",
   "bin": {
